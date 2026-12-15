@@ -1,0 +1,30 @@
+-- Run this in a NEW Supabase project dedicated to Boiler-Drawing-Portal.
+create extension if not exists pgcrypto;
+create table if not exists public.portal_admins(user_id uuid primary key references auth.users(id) on delete cascade,created_at timestamptz not null default now());
+alter table public.portal_admins enable row level security;
+create or replace function public.is_portal_admin() returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from public.portal_admins where user_id=auth.uid()); $$;
+revoke all on function public.is_portal_admin() from public;
+grant execute on function public.is_portal_admin() to authenticated;
+create table if not exists public.drawings(id uuid primary key default gen_random_uuid(),drawing_no text not null,title text not null,department text not null check(department in ('Structure','Pressure Part','Non Pressure Part','Rotary Part','Bunker','LP Piping','Trim Piping')),file_name text not null,file_path text not null unique,file_url text not null,file_size bigint,mime_type text,created_at timestamptz not null default now());
+create index if not exists drawings_drawing_no_idx on public.drawings(lower(drawing_no));
+create index if not exists drawings_department_idx on public.drawings(department);
+alter table public.drawings enable row level security;
+drop policy if exists "Public read drawings" on public.drawings;
+create policy "Public read drawings" on public.drawings for select using(true);
+drop policy if exists "Admin insert drawings" on public.drawings;
+create policy "Admin insert drawings" on public.drawings for insert to authenticated with check(public.is_portal_admin());
+drop policy if exists "Admin delete drawings" on public.drawings;
+create policy "Admin delete drawings" on public.drawings for delete to authenticated using(public.is_portal_admin());
+drop policy if exists "Admin update drawings" on public.drawings;
+create policy "Admin update drawings" on public.drawings for update to authenticated using(public.is_portal_admin()) with check(public.is_portal_admin());
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('boiler-drawings','boiler-drawings',true,52428800,array['application/pdf','image/png','image/jpeg','application/acad','image/vnd.dwg','application/octet-stream']) on conflict(id) do update set public=true,file_size_limit=52428800;
+drop policy if exists "Public read boiler files" on storage.objects;
+create policy "Public read boiler files" on storage.objects for select using(bucket_id='boiler-drawings');
+drop policy if exists "Admin upload boiler files" on storage.objects;
+create policy "Admin upload boiler files" on storage.objects for insert to authenticated with check(bucket_id='boiler-drawings' and public.is_portal_admin());
+drop policy if exists "Admin delete boiler files" on storage.objects;
+create policy "Admin delete boiler files" on storage.objects for delete to authenticated using(bucket_id='boiler-drawings' and public.is_portal_admin());
+drop policy if exists "Admin update boiler files" on storage.objects;
+create policy "Admin update boiler files" on storage.objects for update to authenticated using(bucket_id='boiler-drawings' and public.is_portal_admin()) with check(bucket_id='boiler-drawings' and public.is_portal_admin());
+-- Admin bootstrap: create an Auth user in Supabase Dashboard, copy its UUID, then:
+-- insert into public.portal_admins(user_id) values ('YOUR-AUTH-USER-UUID');
