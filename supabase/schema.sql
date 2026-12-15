@@ -2,7 +2,9 @@
 create extension if not exists pgcrypto;
 create table if not exists public.portal_admins(user_id uuid primary key references auth.users(id) on delete cascade,created_at timestamptz not null default now());
 alter table public.portal_admins enable row level security;
-create or replace function public.is_portal_admin() returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from public.portal_admins where user_id=auth.uid()); $$;
+drop policy if exists "Admins can read own admin record" on public.portal_admins;
+create policy "Admins can read own admin record" on public.portal_admins for select to authenticated using(user_id=auth.uid());
+create or replace function public.is_portal_admin() returns boolean language sql stable set search_path=public as $$ select exists(select 1 from public.portal_admins where user_id=auth.uid()); $$;
 revoke all on function public.is_portal_admin() from public;
 grant execute on function public.is_portal_admin() to authenticated;
 create table if not exists public.drawings(id uuid primary key default gen_random_uuid(),drawing_no text not null,title text not null,department text not null check(department in ('Structure','Pressure Part','Non Pressure Part','Rotary Part','Bunker','LP Piping','Trim Piping')),file_name text not null,file_path text not null unique,file_url text not null,file_size bigint,mime_type text,created_at timestamptz not null default now());
