@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {createClient} from '@supabase/supabase-js';
 import {Search,Download,FileText,UploadCloud,LogIn,LogOut,ShieldCheck,FolderOpen,X,RefreshCw} from 'lucide-react';
-const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
+const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY;
 const db=url&&key?createClient(url,key):null;
 const depts=['Structure','Pressure Part','Non Pressure Part','Rotary Part','Bunker','LP Piping','Trim Piping'];
 export default function App(){
