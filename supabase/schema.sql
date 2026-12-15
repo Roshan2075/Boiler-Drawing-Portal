@@ -19,7 +19,7 @@ drop policy if exists "Admin delete drawings" on public.drawings;
 create policy "Admin delete drawings" on public.drawings for delete to authenticated using(public.is_portal_admin());
 drop policy if exists "Admin update drawings" on public.drawings;
 create policy "Admin update drawings" on public.drawings for update to authenticated using(public.is_portal_admin()) with check(public.is_portal_admin());
-insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('boiler-drawings','boiler-drawings',true,52428800,array['application/pdf','image/png','image/jpeg','application/acad','image/vnd.dwg','application/octet-stream']) on conflict(id) do update set public=true,file_size_limit=52428800;
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('boiler-drawings','boiler-drawings',true,5368709120,array['application/pdf','image/png','image/jpeg','application/acad','image/vnd.dwg','application/octet-stream']) on conflict(id) do update set public=true,file_size_limit=5368709120;
 drop policy if exists "Public read boiler files" on storage.objects;
 create policy "Public read boiler files" on storage.objects for select using(bucket_id='boiler-drawings');
 drop policy if exists "Admin upload boiler files" on storage.objects;
